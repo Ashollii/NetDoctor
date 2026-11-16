@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دکتر نت | مشکل اینترنت از کجاست؟</title>
+<meta name="description" content="دکتر نت در چند ثانیه اتصال اینترنتت را تست می‌کند و به زبان ساده می‌گوید مشکل از کجاست: کانفیگ، اپراتور، DNS یا فیلترینگ.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+  :root{
+    --bg:#0b1220; --card:#121c33; --card2:#0f1830; --line:#22304f;
+    --txt:#e8eefc; --mut:#93a4c7; --ok:#2ecc71; --bad:#e74c3c; --warn:#f1c40f; --acc:#4da3ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:20px 14px 40px}
+  header{text-align:center;padding:18px 0 6px}
+  header .logo{font-size:52px}
+  h1{margin:6px 0 4px;font-size:30px}
+  .sub{color:var(--mut);font-size:14.5px;line-height:1.9}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  .verdict{text-align:center;padding:22px 16px}
+  .verdict .icon{font-size:44px}
+  .verdict h2{margin:8px 0 6px;font-size:21px;line-height:1.7}
+  .verdict p{color:var(--mut);margin:0;font-size:14.5px;line-height:2}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--mut)}
+  .chip b{color:var(--txt);font-weight:600}
+  .row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .row .name{flex:1;font-size:15px}
+  .row .lat{color:var(--mut);font-size:12.5px;min-width:64px;text-align:left}
+  .st{font-size:18px;width:26px;text-align:center}
+  .spin{display:inline-block;width:17px;height:17px;border:2.5px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .btns{display:flex;gap:10px;margin-top:16px}
+  button{flex:1;font-family:inherit;font-size:16px;font-weight:700;border:none;border-radius:12px;padding:14px;cursor:pointer}
+  .primary{background:var(--acc);color:#fff}
+  .ghost{background:var(--card);color:var(--txt);border:1px solid var(--line)}
+  button:active{transform:scale(.98)}
+  .sol{font-size:14.5px;line-height:2.1;color:var(--txt)}
+  .sol li{margin:2px 0}
+  footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:22px;line-height:2}
+  footer a{color:var(--acc);text-decoration:none}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🩺</div>
+    <h1>دکتر نت</h1>
+    <div class="sub">وصل نمی‌شه؟ دکتر نت توی چند ثانیه اتصالت رو معاینه می‌کنه و به زبان ساده می‌گه مشکل از کجاست:<br>کانفیگ تو، اپراتور، DNS یا فیلترینگ.</div>
+  </header>
+
+  <div class="card verdict" id="verdictCard">
+    <div class="icon" id="vIcon">🩺</div>
+    <h2 id="vTitle">در حال معاینه…</h2>
+    <p id="vText">چند ثانیه صبر کن؛ دارم دونه‌دونه تست می‌کنم.</p>
+  </div>
+
+  <div class="card">
+    <div class="chips">
+      <span class="chip">آی‌پی: <b id="ip">…</b></span>
+      <span class="chip">اپراتور: <b id="isp">…</b></span>
+      <span class="chip">موقعیت: <b id="loc">…</b></span>
+      <span class="chip">IPv6: <b id="ipv6">…</b></span>
+      <span class="chip">پینگ: <b id="ping">…</b></span>
+      <span class="chip">سرعت دانلود: <b id="speed">…</b></span>
+    </div>
+  </div>
+
+  <div class="card" id="testsCard"></div>
+
+  <div class="card hidden" id="solCard">
+    <b>💊 نسخه‌ی دکتر:</b>
+    <ul class="sol" id="solList"></ul>
+  </div>
+
+  <div class="btns">
+    <button class="primary" id="againBtn">🔄 تست دوباره</button>
+    <button class="ghost" id="shareBtn">📤 ارسال نتیجه</button>
+  </div>
+
+  <footer>
+    هیچ داده‌ای ازت ذخیره یا ارسال نمی‌شه؛ همه‌ی تست‌ها داخل مرورگر خودت انجام می‌شن.<br>
+    متن‌باز و رایگان — <a href="https://github.com/Ashollii/NetDoctor" target="_blank" rel="noopener">سورس در گیت‌هاب</a>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const rnd = () => Math.random().toString(36).slice(2, 9);
+
+function timedFetch(url, {mode = "no-cors", timeout = 6000, corsJson = false} = {}) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+  const t0 = performance.now();
+  return fetch(url, {mode, cache: "no-store", signal: ctrl.signal, credentials: "omit"})
+    .then(async r => {
+      clearTimeout(t);
+      const ms = Math.round(performance.now() - t0);
+      if (corsJson) { const j = await r.json(); return {ok: r.ok, ms, json: j}; }
+      return {ok: true, ms};
+    })
+    .catch(() => { clearTimeout(t); return {ok: false, ms: null}; });
+}
+
+const TESTS = [
+  {id: "domestic", name: "اینترنت داخلی (دیجی‌کالا)", run: () => timedFetch("https://www.digikala.com/favicon.ico?x=" + rnd())},
+  {id: "google",   name: "اینترنت جهانی (گوگل)",      run: () => timedFetch("https://www.google.com/generate_204?x=" + rnd())},
+  {id: "dns",      name: "DNS (کلودفلر ۱.۱.۱.۱)",     run: () => timedFetch("https://1.1.1.1/dns-query?name=google.com&type=A", {mode: "cors", timeout: 6000, corsJson: false}).then(r => ({ok: r.ok, ms: r.ms}))},
+  {id: "telegram", name: "تلگرام",                    run: () => timedFetch("https://telegram.org/favicon.ico?x=" + rnd())},
+  {id: "instagram",name: "اینستاگرام",                run: () => timedFetch("https://www.instagram.com/favicon.ico?x=" + rnd())},
+  {id: "whatsapp", name: "واتساپ",                    run: () => timedFetch("https://www.whatsapp.com/favicon.ico?x=" + rnd())},
+  {id: "youtube",  name: "یوتیوب",                    run: () => timedFetch("https://www.youtube.com/generate_204?x=" + rnd())},
+  {id: "x",        name: "ایکس (توییتر)",             run: () => timedFetch("https://x.com/favicon.ico?x=" + rnd())},
+];
+const results = {};
+
+function renderTests(state) {
+  $("testsCard").innerHTML = TESTS.map(t => {
+    const r = results[t.id];
+    let st, lat = "";
+    if (state === "run" && !r) st = '<span class="spin"></span>';
+    else if (!r) st = "⏳";
+    else { st = r.ok ? "✅" : "❌"; lat = r.ok && r.ms != null ? fa(r.ms) + " ms" : ""; }
+    return `<div class="row"><span class="st">${st}</span><span class="name">${t.name}</span><span class="lat">${lat}</span></div>`;
+  }).join("");
+}
+
+async function ipInfo() {
+  try {
+    const r = await fetch("https://ipapi.co/json/", {cache: "no-store"});
+    const j = await r.json();
+    if (j && j.ip) { $("ip").textContent = j.ip; $("isp").textContent = (j.org || "—").slice(0, 40); $("loc").textContent = [j.city, j.country_name].filter(Boolean).join("، ") || "—"; return; }
+    throw 0;
+  } catch (e) {
+    try {
+      const r = await fetch("https://ipwho.is/", {cache: "no-store"});
+      const j = await r.json();
+      $("ip").textContent = j.ip || "—";
+      $("isp").textContent = ((j.connection && (j.connection.org || j.connection.isp)) || "—").slice(0, 40);
+      $("loc").textContent = [j.city, j.country].filter(Boolean).join("، ") || "—";
+    } catch (e2) { $("ip").textContent = "نامشخص"; $("isp").textContent = "—"; $("loc").textContent = "—"; }
+  }
+}
+
+async function ipv6Test() {
+  try {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 5000);
+    const r = await fetch("https://v6.ident.me", {signal: ctrl.signal, cache: "no-store"});
+    clearTimeout(t);
+    const txt = (await r.text()).trim();
+    $("ipv6").textContent = txt.includes(":") ? "دارد ✅" : "ندارد";
+  } catch (e) { $("ipv6").textContent = "ندارد"; }
+}
+
+async function pingTest() {
+  const times = [];
+  for (let i = 0; i < 3; i++) {
+    const r = await timedFetch("https://cp.cloudflare.com/generate_204?x=" + rnd(), {timeout: 4000});
+    if (r.ok && r.ms != null) times.push(r.ms);
+  }
+  $("ping").textContent = times.length ? fa(Math.round(times.reduce((a, b) => a + b, 0) / times.length)) + " ms" : "—";
+}
+
+async function speedTest() {
+  try {
+    const bytes = 2000000;
+    const t0 = performance.now();
+    const r = await fetch("https://speed.cloudflare.com/__down?bytes=" + bytes + "&x=" + rnd(), {cache: "no-store"});
+    const buf = await r.arrayBuffer();
+    const sec = (performance.now() - t0) / 1000;
+    const mbps = (buf.byteLength * 8 / sec / 1000000);
+    $("speed").textContent = fa(mbps.toFixed(1)) + " Mbps";
+  } catch (e) { $("speed").textContent = "—"; }
+}
+
+function verdict() {
+  const D = results.domestic.ok, G = results.google.ok, DNS = results.dns.ok;
+  const svc = ["telegram", "instagram", "whatsapp", "youtube", "x"].filter(k => results[k].ok).length;
+  let icon, title, text, sols = [];
+
+  if (!D && !G && svc === 0) {
+    icon = "🔴"; title = "اینترنتت کاملاً قطعه";
+    text = "نه سایت داخلی باز می‌شه نه خارجی؛ مشکل از اتصال خودته، نه کانفیگ و نه فیلترینگ.";
+    sols = ["مودم رو یه بار خاموش و روشن کن، یا روی موبایل حالت پرواز رو ۱۰ ثانیه روشن و خاموش کن.", "اگه با وای‌فای هستی، دیتای موبایل رو تست کن (و برعکس) تا معلوم شه مشکل از کدومه.", "بسته‌ی اینترنت یا شارژ خطت تموم نشده باشه."];
+  } else if (D && !G && svc === 0) {
+    icon = "🟠"; title = "فقط اینترنت داخلی کار می‌کنه";
+    text = "سایت‌های داخلی باز می‌شن ولی هیچ سرویس خارجی‌ای در دسترس نیست؛ یا اختلال سراسری بین‌الملله یا اینترنت روی حالت ملی رفته.";
+    sols = ["فعلاً برای کارهای خارجی به ابزار عبور از فیلترینگ نیاز داری.", "چند دقیقه دیگه دوباره تست بگیر؛ این وضعیت معمولاً موقته.", "اگه فقط روی یه اپراتور این‌طوریه، با یه خط دیگه هم امتحان کن."];
+  } else if (G && svc >= 3) {
+    icon = "🟢"; title = "اتصالت سالمه";
+    text = "اینترنت جهانی و بیشتر سرویس‌ها از روی اتصال تو باز می‌شن.";
+    sols = ["اگه یه اپ خاص وصل نمی‌شه، مشکل از خود اون اپ یا کانفیگ/اشتراک توئه، نه اینترنتت.", "اپ رو کامل ببند و دوباره باز کن، یا یه بار گوشیت رو ری‌استارت کن."];
+  } else if (G && svc < 3) {
+    icon = "🟡"; title = "اینترنت وصله، ولی بعضی سرویس‌ها باز نمی‌شن";
+    text = "گوگل و اینترنت جهانی کار می‌کنن اما چند سرویس اصلی در دسترس نیستن؛ یعنی اون‌ها فیلترن یا روی اپراتورت اختلال دارن.";
+    sols = ["برای اون سرویس‌ها از ابزار عبور از فیلترینگ استفاده کن.", "اگه دیروز بدون ابزار باز می‌شدن، احتمالاً اختلال موقت اپراتوره؛ بعداً دوباره تست بگیر."];
+  } else {
+    icon = "🟡"; title = "وضعیت اتصالت ناپایداره";
+    text = "بعضی تست‌ها جواب دادن و بعضی نه؛ اتصالت قطع‌ووصل می‌شه.";
+    sols = ["به مودم نزدیک‌تر شو یا آنتن‌دهی رو چک کن.", "چند دقیقه دیگه دوباره تست بگیر و نتیجه رو مقایسه کن."];
+  }
+  if (!DNS && (D || G)) {
+    sols.push("DNS هم جواب نداد؛ DNS دستگاهت رو بذار روی شکن (۱۷۸.۲۲.۱۲۲.۱۰۰) یا الکترو (۷۸.۱۵۷.۴۲.۱۰۱) — خیلی از «وصل نمی‌شه»ها از همینه.");
+  }
+  $("vIcon").textContent = icon;
+  $("vTitle").textContent = title;
+  $("vText").textContent = text;
+  $("solList").innerHTML = sols.map(s => `<li>${s}</li>`).join("");
+  $("solCard").classList.remove("hidden");
+  window._shareText = "🩺 نتیجه‌ی تست دکتر نت:\n" + title + "\n" + text + "\n" +
+    TESTS.map(t => (results[t.id].ok ? "✅ " : "❌ ") + t.name).join("\n") +
+    "\n\nتست تو: https://ashollii.github.io/NetDoctor/";
+}
+
+async function runAll() {
+  for (const k in results) delete results[k];
+  $("vIcon").textContent = "🩺"; $("vTitle").textContent = "در حال معاینه…";
+  $("vText").textContent = "چند ثانیه صبر کن؛ دارم دونه‌دونه تست می‌کنم.";
+  $("solCard").classList.add("hidden");
+  renderTests("run");
+  ipInfo(); ipv6Test(); pingTest(); speedTest();
+  await Promise.all(TESTS.map(async t => { results[t.id] = await t.run(); renderTests("run"); }));
+  renderTests("done");
+  verdict();
+}
+
+$("againBtn").onclick = runAll;
+$("shareBtn").onclick = async () => {
+  const txt = window._shareText || "🩺 دکتر نت — تست و تشخیص مشکل اینترنت:\nhttps://ashollii.github.io/NetDoctor/";
+  if (navigator.share) { try { await navigator.share({text: txt}); } catch (e) {} }
+  else { try { await navigator.clipboard.writeText(txt); $("shareBtn").textContent = "✅ کپی شد"; setTimeout(() => $("shareBtn").textContent = "📤 ارسال نتیجه", 2000); } catch (e) {} }
+};
+renderTests("idle");
+runAll();
+</script>
+</body>
+</html>
