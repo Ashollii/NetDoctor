@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>دکتر نت | مشکل اینترنت از کجاست؟</title>
 <meta name="description" content="دکتر نت در چند ثانیه اتصال اینترنتت را تست می‌کند و به زبان ساده می‌گوید مشکل از کجاست: کانفیگ، اپراتور، DNS یا فیلترینگ.">
-<!-- NetDoctor v2 -->
+<!-- NetDoctor v2.1 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
   :root{
@@ -44,7 +44,7 @@
   .sol{font-size:14.5px;line-height:2.1;color:var(--txt)}
   .sol li{margin:2px 0}
   .note{color:var(--mut);font-size:13.5px;line-height:2;margin:10px 0 0}
-  canvas{width:100%;height:140px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+  canvas{width:100%;height:140px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-top:10px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
   .tabs{display:flex;gap:8px;margin:12px 0 4px}
   .tabs button{flex:1;padding:9px;font-size:14px;background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:10px}
   .tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -130,7 +130,7 @@
 </div>
 
 <script>
-const NDV = "v2";
+const NDV = "v2.1";
 const $ = id => document.getElementById(id);
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rnd = () => Math.random().toString(36).slice(2, 9);
@@ -279,26 +279,121 @@ async function dnsCompare(myRun) {
 }
 
 /* ---------- ۲) نمودار پایداری ---------- */
+let stabLiveSamples = null, stabRafOn = false;
+function stabSmoothPath(ctx, pts) {
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (pts.length === 1) { ctx.lineTo(pts[0].x + 0.01, pts[0].y); return; }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6,
+                      p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
+  }
+}
 function drawStab(samples) {
   const cv = $("stabCanvas"); if (!cv) return;
+  stabLiveSamples = samples;
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 600, H = 140;
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
   const ctx = cv.getContext("2d");
-  const W = cv.width, H = cv.height, pad = 8;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  const padL = 36, padR = 10, padT = 12, padB = 10;
+  const plotW = W - padL - padR, plotH = H - padT - padB, baseY = padT + plotH;
+
+  /* پس‌زمینه‌ی پنل */
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#12203e"); bg.addColorStop(1, "#0c162c");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
   const vals = samples.filter(s => s != null);
-  const maxY = Math.max(200, ...vals);
-  ctx.strokeStyle = "#22304f"; ctx.lineWidth = 1;
-  for (let i = 1; i <= 3; i++) { const y = pad + (H - 2 * pad) * i / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  const x = i => pad + (W - 2 * pad) * (i / 29);
-  const y = v => H - pad - (H - 2 * pad) * (v / maxY);
-  ctx.strokeStyle = "#4da3ff"; ctx.lineWidth = 2; ctx.beginPath();
-  let started = false;
+  const rawMax = vals.length ? Math.max(...vals) : 200;
+  const maxY = Math.max(200, Math.ceil(rawMax * 1.15 / 100) * 100);
+  const x = i => padL + plotW * (i / 29);
+  const y = v => padT + plotH * (1 - v / maxY);
+
+  /* خطوط شبکه + برچسب محور (میلی‌ثانیه) */
+  ctx.font = "10px Vazirmatn,Tahoma,sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let f = 0; f <= 1.001; f += 0.25) {
+    const gy = y(maxY * f);
+    ctx.strokeStyle = f === 0 ? "rgba(147,164,199,.35)" : "rgba(147,164,199,.13)";
+    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+    ctx.fillStyle = "#93a4c7"; ctx.fillText(fa(Math.round(maxY * f)), padL - 6, gy);
+  }
+
+  if (!samples.length) {
+    ctx.font = "12px Vazirmatn,Tahoma,sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(147,164,199,.75)";
+    ctx.fillText("در حال تست…", padL + plotW / 2, padT + plotH / 2);
+    return;
+  }
+
+  /* قطعه‌های پیوسته (جدا شده با قطعی‌ها) */
+  const segs = [];
+  let cur = null;
   samples.forEach((s, i) => {
-    if (s == null) { started = false; return; }
-    if (!started) { ctx.moveTo(x(i), y(s)); started = true; } else ctx.lineTo(x(i), y(s));
+    if (s == null) { cur = null; return; }
+    if (!cur) { cur = []; segs.push(cur); }
+    cur.push({x: x(i), y: y(s), i});
   });
-  ctx.stroke();
-  ctx.fillStyle = "#e74c3c";
-  samples.forEach((s, i) => { if (s == null) { ctx.beginPath(); ctx.arc(x(i), H - pad - 2, 3.5, 0, 7); ctx.fill(); } });
+
+  /* سایه‌ی زیر منحنی */
+  const area = ctx.createLinearGradient(0, padT, 0, baseY);
+  area.addColorStop(0, "rgba(77,163,255,.30)"); area.addColorStop(1, "rgba(77,163,255,.02)");
+  ctx.fillStyle = area;
+  segs.forEach(pts => {
+    if (pts.length < 2) return;
+    ctx.beginPath(); stabSmoothPath(ctx, pts);
+    ctx.lineTo(pts[pts.length - 1].x, baseY); ctx.lineTo(pts[0].x, baseY); ctx.closePath(); ctx.fill();
+  });
+
+  /* خط میانگین */
+  if (vals.length) {
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length, ay = y(avg);
+    ctx.save();
+    ctx.strokeStyle = "rgba(241,196,15,.55)"; ctx.lineWidth = 1; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(padL, ay); ctx.lineTo(W - padR, ay); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = "10.5px Vazirmatn,Tahoma,sans-serif"; ctx.textAlign = "right"; ctx.fillStyle = "rgba(241,196,15,.9)";
+    ctx.fillText("میانگین", W - padR - 2, ay > padT + 14 ? ay - 7 : ay + 13);
+    ctx.restore();
+  }
+
+  /* منحنی نرم */
+  ctx.save();
+  ctx.strokeStyle = "#4da3ff"; ctx.lineWidth = 2.5; ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(77,163,255,.45)"; ctx.shadowBlur = 6;
+  segs.forEach(pts => { ctx.beginPath(); stabSmoothPath(ctx, pts); ctx.stroke(); });
+  ctx.restore();
+
+  /* نقطه‌ها */
+  const lastIdx = samples.length - 1, phase = (performance.now() % 1200) / 1200;
+  samples.forEach((s, i) => {
+    if (s == null) return;
+    const px = x(i), py = y(s), isLast = i === lastIdx;
+    if (isLast && !stabDone) {
+      ctx.beginPath(); ctx.arc(px, py, 5 + 5 * phase, 0, 7);
+      ctx.strokeStyle = "rgba(77,163,255," + (0.55 * (1 - phase)).toFixed(3) + ")"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(px, py, isLast ? 3.8 : 3, 0, 7);
+    ctx.fillStyle = "#4da3ff"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.4; ctx.stroke();
+  });
+
+  /* قطعی‌ها: نقطه‌ی قرمز درخشان پایین نمودار */
+  samples.forEach((s, i) => {
+    if (s != null) return;
+    const px = x(i), py = baseY - 5;
+    ctx.beginPath(); ctx.arc(px, py, 8.5, 0, 7); ctx.fillStyle = "rgba(231,76,60,.18)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fillStyle = "#e74c3c"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+
+  /* حلقه‌ی پالس آخرین نقطه تا پایان تست */
+  if (!stabDone && samples.length && !stabRafOn) {
+    stabRafOn = true;
+    requestAnimationFrame(() => { stabRafOn = false; if (stabLiveSamples === samples && !stabDone) drawStab(samples); });
+  }
 }
 
 function stabStats(samples) {
