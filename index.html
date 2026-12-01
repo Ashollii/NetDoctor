@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>دکتر نت | مشکل اینترنت از کجاست؟</title>
 <meta name="description" content="دکتر نت در چند ثانیه اتصال اینترنتت را تست می‌کند و به زبان ساده می‌گوید مشکل از کجاست: کانفیگ، اپراتور، DNS یا فیلترینگ.">
+<!-- NetDoctor v2 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <style>
   :root{
@@ -19,6 +20,7 @@
   h1{margin:6px 0 4px;font-size:30px}
   .sub{color:var(--mut);font-size:14.5px;line-height:1.9}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+  .card h3{margin:0 0 6px;font-size:16.5px}
   .verdict{text-align:center;padding:22px 16px}
   .verdict .icon{font-size:44px}
   .verdict h2{margin:8px 0 6px;font-size:21px;line-height:1.7}
@@ -30,6 +32,7 @@
   .row:last-child{border-bottom:none}
   .row .name{flex:1;font-size:15px}
   .row .lat{color:var(--mut);font-size:12.5px;min-width:64px;text-align:left}
+  .row.rec .name{color:var(--ok);font-weight:700}
   .st{font-size:18px;width:26px;text-align:center}
   .spin{display:inline-block;width:17px;height:17px;border:2.5px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle}
   @keyframes sp{to{transform:rotate(360deg)}}
@@ -40,6 +43,11 @@
   button:active{transform:scale(.98)}
   .sol{font-size:14.5px;line-height:2.1;color:var(--txt)}
   .sol li{margin:2px 0}
+  .note{color:var(--mut);font-size:13.5px;line-height:2;margin:10px 0 0}
+  canvas{width:100%;height:140px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-top:10px}
+  .tabs{display:flex;gap:8px;margin:12px 0 4px}
+  .tabs button{flex:1;padding:9px;font-size:14px;background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:10px}
+  .tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
   footer{text-align:center;color:var(--mut);font-size:12.5px;margin-top:22px;line-height:2}
   footer a{color:var(--acc);text-decoration:none}
   .hidden{display:none}
@@ -72,9 +80,42 @@
 
   <div class="card" id="testsCard"></div>
 
+  <div class="card" id="dnsCard">
+    <h3>🌐 مقایسه‌ی DNSها</h3>
+    <div id="dnsRows"></div>
+    <p class="note" id="dnsNote">دارم DNSهای معروف رو روی نت خودت تست می‌کنم تا بهترینش رو پیدا کنم…</p>
+  </div>
+
+  <div class="card" id="stabCard">
+    <h3>📈 نمودار پایداری اتصال (۳۰ ثانیه)</h3>
+    <canvas id="stabCanvas" width="600" height="140"></canvas>
+    <div class="chips" style="margin-top:10px" id="stabStats">
+      <span class="chip">وضعیت: <b>در حال تست…</b></span>
+    </div>
+    <p class="note" id="stabNote">هر ثانیه یه بار پینگ می‌گیرم؛ خط صاف یعنی اتصال پایدار، بالا و پایین شدن یعنی نوسان.</p>
+  </div>
+
+  <div class="card" id="leakCard">
+    <h3>🕵️ تست نشت (مهم وقتی فیلترشکن وصله)</h3>
+    <div id="leakRows">
+      <div class="row"><span class="st"><span class="spin"></span></span><span class="name">نشت WebRTC</span><span class="lat"></span></div>
+      <div class="row"><span class="st"><span class="spin"></span></span><span class="name">نشت DNS</span><span class="lat"></span></div>
+    </div>
+    <p class="note" id="leakNote"></p>
+  </div>
+
   <div class="card hidden" id="solCard">
     <b>💊 نسخه‌ی دکتر:</b>
     <ul class="sol" id="solList"></ul>
+  </div>
+
+  <div class="card hidden" id="guideCard">
+    <b>🔧 راهنمای تعمیر قدم‌به‌قدم</b>
+    <div class="tabs">
+      <button id="tabAndroid" type="button">🤖 اندروید</button>
+      <button id="tabIphone" type="button">🍎 آیفون</button>
+    </div>
+    <ol class="sol" id="guideSteps"></ol>
   </div>
 
   <div class="btns">
@@ -84,14 +125,24 @@
 
   <footer>
     هیچ داده‌ای ازت ذخیره یا ارسال نمی‌شه؛ همه‌ی تست‌ها داخل مرورگر خودت انجام می‌شن.<br>
-    متن‌باز و رایگان — <a href="https://github.com/Ashollii/NetDoctor" target="_blank" rel="noopener">سورس در گیت‌هاب</a>
+    دکتر نت — نسخه‌ی ۲ · متن‌باز و رایگان — <a href="https://github.com/Ashollii/NetDoctor" target="_blank" rel="noopener">سورس در گیت‌هاب</a>
   </footer>
 </div>
 
 <script>
+const NDV = "v2";
 const $ = id => document.getElementById(id);
 const fa = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
 const rnd = () => Math.random().toString(36).slice(2, 9);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let runId = 0;
+let publicIp = null, publicCountry = null;
+let dnsWinner = null, dnsDone = false;
+let stabResult = null, stabDone = false;
+let leakWebrtc = null, leakDns = null;
+let currentCase = null, dnsBad = false;
+let guidePlatform = /iphone|ipad|ipod/i.test(navigator.userAgent) ? "iphone" : "android";
 
 function timedFetch(url, {mode = "no-cors", timeout = 6000, corsJson = false} = {}) {
   const ctrl = new AbortController();
@@ -134,12 +185,13 @@ async function ipInfo() {
   try {
     const r = await fetch("https://ipapi.co/json/", {cache: "no-store"});
     const j = await r.json();
-    if (j && j.ip) { $("ip").textContent = j.ip; $("isp").textContent = (j.org || "—").slice(0, 40); $("loc").textContent = [j.city, j.country_name].filter(Boolean).join("، ") || "—"; return; }
+    if (j && j.ip) { publicIp = j.ip; publicCountry = j.country_name || null; $("ip").textContent = j.ip; $("isp").textContent = (j.org || "—").slice(0, 40); $("loc").textContent = [j.city, j.country_name].filter(Boolean).join("، ") || "—"; return; }
     throw 0;
   } catch (e) {
     try {
       const r = await fetch("https://ipwho.is/", {cache: "no-store"});
       const j = await r.json();
+      publicIp = j.ip || null; publicCountry = j.country || null;
       $("ip").textContent = j.ip || "—";
       $("isp").textContent = ((j.connection && (j.connection.org || j.connection.isp)) || "—").slice(0, 40);
       $("loc").textContent = [j.city, j.country].filter(Boolean).join("، ") || "—";
@@ -178,53 +230,342 @@ async function speedTest() {
   } catch (e) { $("speed").textContent = "—"; }
 }
 
+/* ---------- ۱) مقایسه‌ی DNSها ---------- */
+const DNS_RESOLVERS = [
+  {id: "shekan",    name: "شکن",        url: "https://dns.shekan.ir/dns-query?name=google.com&type=A",        ips: "۱۷۸.۲۲.۱۲۲.۱۰۰ و ۱۷۸.۲۲.۱۲۲.۱۰۱", pdns: null},
+  {id: "electro",   name: "الکترو",     url: "https://free.ecdns.ir/dns-query?name=google.com&type=A",        ips: "۷۸.۱۵۷.۴۲.۱۰۰ و ۷۸.۱۵۷.۴۲.۱۰۱",   pdns: null},
+  {id: "d403",      name: "۴۰۳ آنلاین", url: "https://dns.403.online/dns-query?name=google.com&type=A",       ips: "۱۰.۲۰۲.۱۰.۲۰۲ و ۱۰.۲۰۲.۱۰.۲۰۳",   pdns: null},
+  {id: "google",    name: "گوگل",       url: "https://dns.google/resolve?name=google.com&type=A",             ips: "۸.۸.۸.۸ و ۸.۸.۴.۴",               pdns: "dns.google"},
+  {id: "cloudflare",name: "کلودفلر",    url: "https://cloudflare-dns.com/dns-query?name=google.com&type=A",   ips: "۱.۱.۱.۱ و ۱.۰.۰.۱",               pdns: "one.one.one.one"},
+];
+let dnsRows = {};
+
+function renderDns() {
+  const order = [...DNS_RESOLVERS].sort((a, b) => {
+    const ra = dnsRows[a.id], rb = dnsRows[b.id];
+    if (ra && rb) { if (ra.ok !== rb.ok) return ra.ok ? -1 : 1; return (ra.ms ?? 1e9) - (rb.ms ?? 1e9); }
+    return ra ? -1 : rb ? 1 : 0;
+  });
+  $("dnsRows").innerHTML = order.map(d => {
+    const r = dnsRows[d.id];
+    let st, lat = "";
+    if (!r) st = '<span class="spin"></span>';
+    else if (r.ok) { st = "✅"; lat = fa(r.ms) + " ms"; }
+    else { st = "❌"; lat = "قابل دسترسی نبود"; }
+    const rec = dnsWinner && dnsWinner.id === d.id ? ' class="row rec"' : ' class="row"';
+    const crown = dnsWinner && dnsWinner.id === d.id ? " 👑" : "";
+    return `<div${rec}><span class="st">${st}</span><span class="name">DNS ${d.name}${crown}</span><span class="lat">${lat}</span></div>`;
+  }).join("");
+}
+
+async function dnsCompare(myRun) {
+  dnsRows = {}; dnsWinner = null; dnsDone = false; renderDns();
+  await Promise.all(DNS_RESOLVERS.map(async d => {
+    const r = await timedFetch(d.url, {mode: "cors", timeout: 7000, corsJson: true});
+    const good = r.ok && r.json && r.json.Status === 0 && Array.isArray(r.json.Answer) && r.json.Answer.length > 0;
+    dnsRows[d.id] = good ? {ok: true, ms: r.ms} : {ok: false, ms: null};
+    if (myRun === runId) renderDns();
+  }));
+  if (myRun !== runId) return;
+  const okList = DNS_RESOLVERS.filter(d => dnsRows[d.id] && dnsRows[d.id].ok)
+    .sort((a, b) => dnsRows[a.id].ms - dnsRows[b.id].ms);
+  dnsWinner = okList.length ? okList[0] : null;
+  dnsDone = true;
+  renderDns();
+  $("dnsNote").textContent = dnsWinner
+    ? "پیشنهاد دکتر: DNS " + dnsWinner.name + " — سریع‌ترین DNS سالمی که روی نت تو جواب داد (" + fa(dnsRows[dnsWinner.id].ms) + " میلی‌ثانیه). پایین صفحه، توی راهنمای تعمیر، قدم‌به‌قدم می‌گم چطور روی گوشی‌ت بذاریش."
+    : "هیچ‌کدوم از DNSهای رمزنگاری‌شده (DoH) روی نت تو جواب ندادن؛ ممکنه اپراتورت ببندتشون. راهنمای تعمیر پایین صفحه، روش DNS دستی رو می‌گه.";
+  if (currentCase) verdict();
+}
+
+/* ---------- ۲) نمودار پایداری ---------- */
+function drawStab(samples) {
+  const cv = $("stabCanvas"); if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, pad = 8;
+  ctx.clearRect(0, 0, W, H);
+  const vals = samples.filter(s => s != null);
+  const maxY = Math.max(200, ...vals);
+  ctx.strokeStyle = "#22304f"; ctx.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) { const y = pad + (H - 2 * pad) * i / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  const x = i => pad + (W - 2 * pad) * (i / 29);
+  const y = v => H - pad - (H - 2 * pad) * (v / maxY);
+  ctx.strokeStyle = "#4da3ff"; ctx.lineWidth = 2; ctx.beginPath();
+  let started = false;
+  samples.forEach((s, i) => {
+    if (s == null) { started = false; return; }
+    if (!started) { ctx.moveTo(x(i), y(s)); started = true; } else ctx.lineTo(x(i), y(s));
+  });
+  ctx.stroke();
+  ctx.fillStyle = "#e74c3c";
+  samples.forEach((s, i) => { if (s == null) { ctx.beginPath(); ctx.arc(x(i), H - pad - 2, 3.5, 0, 7); ctx.fill(); } });
+}
+
+function stabStats(samples) {
+  const ok = samples.filter(s => s != null);
+  const fails = samples.length - ok.length;
+  if (!ok.length) return {min: null, avg: null, max: null, jitter: null, fails, total: samples.length, unstable: true};
+  let jit = 0, n = 0;
+  for (let i = 1; i < samples.length; i++) if (samples[i] != null && samples[i - 1] != null) { jit += Math.abs(samples[i] - samples[i - 1]); n++; }
+  const avg = Math.round(ok.reduce((a, b) => a + b, 0) / ok.length);
+  const jitter = n ? Math.round(jit / n) : 0;
+  return {min: Math.min(...ok), avg, max: Math.max(...ok), jitter, fails, total: samples.length,
+          unstable: fails >= 4 || jitter >= 120};
+}
+
+function renderStab(st, done) {
+  $("stabStats").innerHTML =
+    `<span class="chip">کمترین: <b>${st.min != null ? fa(st.min) + " ms" : "—"}</b></span>` +
+    `<span class="chip">میانگین: <b>${st.avg != null ? fa(st.avg) + " ms" : "—"}</b></span>` +
+    `<span class="chip">بیشترین: <b>${st.max != null ? fa(st.max) + " ms" : "—"}</b></span>` +
+    `<span class="chip">جیتر (نوسان): <b>${st.jitter != null ? fa(st.jitter) + " ms" : "—"}</b></span>` +
+    `<span class="chip">قطعی: <b>${fa(st.fails)} از ${fa(st.total)}</b></span>` +
+    (done ? `<span class="chip">نتیجه: <b>${st.unstable ? "ناپایدار ⚠️" : "پایدار ✅"}</b></span>`
+          : `<span class="chip">وضعیت: <b>در حال تست… (${fa(st.total)} از ۳۰)</b></span>`);
+}
+
+async function stabilityTest(myRun) {
+  const samples = [];
+  drawStab(samples); renderStab(stabStats(samples), false);
+  const t0 = performance.now();
+  while (performance.now() - t0 < 30000) {
+    if (myRun !== runId) return;
+    const r = await timedFetch("https://cp.cloudflare.com/generate_204?x=" + rnd(), {timeout: 2500});
+    if (myRun !== runId) return;
+    samples.push(r.ok ? r.ms : null);
+    drawStab(samples); renderStab(stabStats(samples), false);
+    const spent = performance.now() - t0;
+    const target = samples.length * 1000;
+    if (spent < 30000) await sleep(Math.max(0, Math.min(target - spent, 30000 - spent)));
+  }
+  if (myRun !== runId) return;
+  stabResult = stabStats(samples); stabDone = true;
+  renderStab(stabResult, true);
+  $("stabNote").textContent = stabResult.unstable
+    ? "اتصالت توی این ۳۰ ثانیه نوسان یا قطعی داشت؛ برای بازی و تماس تصویری همین خودش رو نشون می‌ده. راهنمای تعمیر پایین صفحه رو ببین."
+    : "اتصالت توی این ۳۰ ثانیه پایدار بود؛ نه قطعی داشتیم نه نوسان جدی.";
+  if (currentCase) verdict();
+}
+
+/* ---------- ۳) تست نشت ---------- */
+function renderLeak() {
+  const w = leakWebrtc, d = leakDns;
+  let wSt, wTxt, dSt, dTxt;
+  if (!w) { wSt = '<span class="spin"></span>'; wTxt = ""; }
+  else if (w.state === "leak") { wSt = "⚠️"; wTxt = "آی‌پی متفاوت دیده شد"; }
+  else if (w.state === "ok") { wSt = "✅"; wTxt = "نشت دیده نشد"; }
+  else { wSt = "❔"; wTxt = "قابل تشخیص نبود"; }
+  if (!d) { dSt = '<span class="spin"></span>'; dTxt = ""; }
+  else if (d.state === "found") { dSt = "✅"; dTxt = fa(d.servers.length) + " سرور DNS پیدا شد"; }
+  else { dSt = "❔"; dTxt = "نتیجه نداد"; }
+  $("leakRows").innerHTML =
+    `<div class="row"><span class="st">${wSt}</span><span class="name">نشت WebRTC</span><span class="lat">${wTxt}</span></div>` +
+    `<div class="row"><span class="st">${dSt}</span><span class="name">نشت DNS</span><span class="lat">${dTxt}</span></div>`;
+  const notes = [];
+  if (w) {
+    if (w.state === "leak") notes.push("WebRTC آی‌پی " + w.ip + " رو نشون داد که با آی‌پی اتصالت (" + (publicIp || "نامشخص") + ") فرق داره؛ اگه فیلترشکن وصله، ممکنه آی‌پی واقعی‌ت از این راه لو بره. از مرورگر یا کانفیگی استفاده کن که WebRTC رو محدود می‌کنه.");
+    else if (w.state === "ok") notes.push("WebRTC همون آی‌پی اتصالت رو نشون داد؛ نشتی از این راه دیده نشد.");
+    else notes.push("WebRTC آی‌پی‌ای نشون نداد (شاید مرورگرت جلوش رو گرفته)؛ نشت از این راه قابل تشخیص نبود.");
+  }
+  if (d) {
+    if (d.state === "found") {
+      const list = d.servers.map(s => s.ip + (s.country ? " (" + s.country + ")" : "")).join("، ");
+      notes.push("سرورهای DNSای که درخواست‌های تو رو می‌بینن: " + list + ". اگه فیلترشکن وصله ولی این DNSها مال اپراتور خودتن، یعنی DNSت نشت داره و اپراتور می‌فهمه چه سایت‌هایی می‌ری؛ DNS رو عوض کن (بالا بهترینش رو پیدا کردم).");
+    } else notes.push("تست نشت DNS این بار نتیجه نداد؛ سرویس تست جواب نداد و نمی‌خوام حدس بزنم. برای تست دقیق‌تر، یه بار دیگه تست بگیر.");
+  }
+  $("leakNote").textContent = notes.join(" ");
+}
+
+function webrtcTest() {
+  return new Promise(resolve => {
+    if (!window.RTCPeerConnection) return resolve({state: "unknown"});
+    const ips = new Set();
+    let finished = false;
+    const finish = () => {
+      if (finished) return; finished = true;
+      try { pc.close(); } catch (e) {}
+      const arr = [...ips];
+      if (!arr.length) return resolve({state: "unknown"});
+      if (publicIp && arr.includes(publicIp)) return resolve({state: "ok", ip: publicIp});
+      resolve({state: "leak", ip: arr[0]});
+    };
+    let pc;
+    try {
+      pc = new RTCPeerConnection({iceServers: [{urls: "stun:stun.l.google.com:19302"}, {urls: "stun:stun.cloudflare.com:3478"}]});
+      pc.createDataChannel("");
+      pc.onicecandidate = e => {
+        if (!e.candidate) return finish();
+        const parts = (e.candidate.candidate || "").split(" ");
+        if (parts.length > 7 && parts[7] === "srflx" && /^\d+\.\d+\.\d+\.\d+$/.test(parts[4])) ips.add(parts[4]);
+      };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => finish());
+    } catch (e) { return resolve({state: "unknown"}); }
+    setTimeout(finish, 5000);
+  });
+}
+
+async function dnsLeakTest() {
+  try {
+    const id = String(Math.floor(Math.random() * 9e9) + 1e9);
+    for (let i = 1; i <= 3; i++) { const im = new Image(); im.src = "https://" + i + "." + id + ".bash.ws/x.png"; }
+    await sleep(5000);
+    const r = await fetch("https://bash.ws/dnsleak/test/" + id + "?json", {cache: "no-store"});
+    const j = await r.json();
+    const servers = (Array.isArray(j) ? j : []).filter(s => s && s.ip).map(s => ({ip: s.ip, country: s.country || ""}));
+    return servers.length ? {state: "found", servers} : {state: "none"};
+  } catch (e) { return {state: "none"}; }
+}
+
+async function leakTest(myRun) {
+  leakWebrtc = null; leakDns = null; renderLeak();
+  webrtcTest().then(w => { if (myRun !== runId) return; leakWebrtc = w; renderLeak(); });
+  const d = await dnsLeakTest();
+  if (myRun !== runId) return;
+  leakDns = d; renderLeak();
+}
+
+/* ---------- ۴) راهنمای تعمیر قدم‌به‌قدم ---------- */
+function dnsStepsFor(platform) {
+  const w = dnsWinner;
+  const steps = [];
+  if (platform === "android") {
+    if (w && w.pdns) steps.push("DNS خصوصی اندروید: تنظیمات ← «شبکه و اینترنت» ← «DNS خصوصی» (Private DNS) ← گزینه‌ی «نام میزبان» ← بنویس " + w.pdns + " و ذخیره کن. این روی همه‌ی اتصال‌ها (وای‌فای و دیتا) اعمال می‌شه.");
+    if (w && !w.pdns) steps.push("برای DNS " + w.name + ": روی وای‌فای، توی تنظیمات وای‌فای روی شبکه‌ت نگه دار ← «تغییر شبکه» ← گزینه‌های پیشرفته ← IP رو ثابت (Static) بذار و DNS 1 رو " + w.ips.split(" و ")[0] + " بذار. روی دیتای موبایل، اپ رسمی " + w.name + " رو نصب کن.");
+    if (!w) steps.push("DNS دستی روی وای‌فای: تنظیمات وای‌فای ← شبکه‌ت ← پیشرفته ← IP ثابت ← DNS 1 رو ۱۷۸.۲۲.۱۲۲.۱۰۰ (شکن) بذار. یا «DNS خصوصی» اندروید رو روی one.one.one.one بذار.");
+  } else {
+    if (w) steps.push("DNS وای‌فای آیفون: تنظیمات ← Wi-Fi ← دکمه‌ی (i) کنار شبکه‌ت ← «Configure DNS» ← Manual ← سرورهای قبلی رو پاک کن و اینا رو اضافه کن: " + w.ips + " و ذخیره کن.");
+    if (!w) steps.push("DNS وای‌فای آیفون: تنظیمات ← Wi-Fi ← دکمه‌ی (i) کنار شبکه‌ت ← «Configure DNS» ← Manual ← این آی‌پی رو اضافه کن: ۱۷۸.۲۲.۱۲۲.۱۰۰ (شکن).");
+    steps.push("روی دیتای موبایل آیفون DNS دستی نداره؛ برای دیتا باید از اپ DNS (مثل شکن یا ۱.۱.۱.۱) یا یه پروفایل DNS استفاده کنی.");
+  }
+  return steps;
+}
+
+function guideSteps(caseKey, platform) {
+  const common = {
+    offline: [
+      "مودم رو از برق بکش، ۳۰ ثانیه صبر کن و دوباره بزن؛ اگه با موبایلی، حالت پرواز رو ۱۰ ثانیه روشن و خاموش کن.",
+      "یه بار با یه اتصال دیگه تست کن: اگه وای‌فای هستی دیتای موبایل، و برعکس. این‌طوری معلوم می‌شه مشکل از مودمه یا از خط.",
+      "حجم بسته یا شارژ خطت رو چک کن؛ تموم شدن بسته دقیقاً همین شکلی خودش رو نشون می‌ده.",
+      "اگه هیچ‌کدوم جواب نداد، احتمالاً اختلال از سمت اپراتوره؛ چند دقیقه صبر کن و دوباره تست بگیر."
+    ],
+    domestic: [
+      "اول یه کانفیگ/سرور دیگه رو امتحان کن؛ خیلی وقت‌ها فقط همون یه سرور از کار افتاده.",
+      "اشتراکت رو داخل اپ آپدیت کن (دکمه‌ی آپدیت ساب)؛ شاید سرورها عوض شده باشن یا اشتراکت تموم شده باشه.",
+      "ساعت و تاریخ گوشی رو بذار روی خودکار؛ اشتباه بودنش خیلی از کانفیگ‌ها رو وصل نمی‌کنه.",
+      "اگه روی یه اپراتور وصله و روی یکی نه، مشکل از اپراتوره نه از تو؛ فعلاً با همون خطی کار کن که جواب می‌ده."
+    ],
+    filtered: [
+      "برای سرویس‌هایی که باز نمی‌شن، ابزار عبور از فیلترینگ رو روشن کن و دوباره تست بگیر.",
+      "اگه با ابزار هم باز نشدن، سرور رو عوض کن؛ سرورهای شلوغ یا سوخته همین علامت رو دارن.",
+      "اشتراک کانفیگت رو آپدیت کن تا سرورهای تازه بیان.",
+      "اگه دیروز بدون ابزار باز می‌شدن و امروز نه، احتمال اختلال موقت اپراتور هست؛ چند ساعت دیگه دوباره تست بگیر."
+    ],
+    unstable: [
+      "مودم رو یه بار خاموش و روشن کن و جاش رو عوض کن: وسط خونه و دور از دیوار ضخیم و وسایل برقی.",
+      "اگه وای‌فای دو بانده‌ست، نزدیک مودم باند ۵ گیگاهرتز و دورتر باند ۲٫۴ گیگاهرتز رو امتحان کن.",
+      "توی ساعت‌های شلوغ (عصر و شب) دوباره تست بگیر؛ افت پایداری توی شلوغی یعنی مشکل از اپراتور/محله‌ست.",
+      "کابل و آداپتور مودم رو چک کن؛ لق بودن کابل تلفن/فیبر دقیقاً همین نوسان رو می‌سازه."
+    ],
+    healthy: [
+      "اینترنتت سالمه؛ اگه یه اپ خاص وصل نمی‌شه، خود اپ رو کامل ببند و دوباره باز کن.",
+      "کش اون اپ رو پاک کن یا یه بار گوشی رو ری‌استارت کن.",
+      "اگه مشکل از یه کانفیگه، اشتراکش رو آپدیت یا سرورش رو عوض کن؛ اینترنتت مقصر نیست."
+    ]
+  };
+  let steps = [...(common[caseKey] || common.unstable)];
+  if (dnsBad || (dnsDone && !dnsWinner) || dnsWinner) steps = steps.concat(dnsStepsFor(platform));
+  return steps;
+}
+
+function renderGuide() {
+  if (!currentCase) return;
+  $("tabAndroid").classList.toggle("on", guidePlatform === "android");
+  $("tabIphone").classList.toggle("on", guidePlatform === "iphone");
+  $("guideSteps").innerHTML = guideSteps(currentCase, guidePlatform).map(s => `<li>${s}</li>`).join("");
+  $("guideCard").classList.remove("hidden");
+}
+$("tabAndroid").onclick = () => { guidePlatform = "android"; renderGuide(); };
+$("tabIphone").onclick = () => { guidePlatform = "iphone"; renderGuide(); };
+
+/* ---------- حکم نهایی ---------- */
 function verdict() {
   const D = results.domestic.ok, G = results.google.ok, DNS = results.dns.ok;
   const svc = ["telegram", "instagram", "whatsapp", "youtube", "x"].filter(k => results[k].ok).length;
-  let icon, title, text, sols = [];
+  let icon, title, text, sols = [], caseKey;
 
   if (!D && !G && svc === 0) {
+    caseKey = "offline";
     icon = "🔴"; title = "اینترنتت کاملاً قطعه";
     text = "نه سایت داخلی باز می‌شه نه خارجی؛ مشکل از اتصال خودته، نه کانفیگ و نه فیلترینگ.";
     sols = ["مودم رو یه بار خاموش و روشن کن، یا روی موبایل حالت پرواز رو ۱۰ ثانیه روشن و خاموش کن.", "اگه با وای‌فای هستی، دیتای موبایل رو تست کن (و برعکس) تا معلوم شه مشکل از کدومه.", "بسته‌ی اینترنت یا شارژ خطت تموم نشده باشه."];
   } else if (D && !G && svc === 0) {
+    caseKey = "domestic";
     icon = "🟠"; title = "فقط اینترنت داخلی کار می‌کنه";
     text = "سایت‌های داخلی باز می‌شن ولی هیچ سرویس خارجی‌ای در دسترس نیست؛ یا اختلال سراسری بین‌الملله یا اینترنت روی حالت ملی رفته.";
     sols = ["فعلاً برای کارهای خارجی به ابزار عبور از فیلترینگ نیاز داری.", "چند دقیقه دیگه دوباره تست بگیر؛ این وضعیت معمولاً موقته.", "اگه فقط روی یه اپراتور این‌طوریه، با یه خط دیگه هم امتحان کن."];
   } else if (G && svc >= 3) {
+    caseKey = "healthy";
     icon = "🟢"; title = "اتصالت سالمه";
     text = "اینترنت جهانی و بیشتر سرویس‌ها از روی اتصال تو باز می‌شن.";
     sols = ["اگه یه اپ خاص وصل نمی‌شه، مشکل از خود اون اپ یا کانفیگ/اشتراک توئه، نه اینترنتت.", "اپ رو کامل ببند و دوباره باز کن، یا یه بار گوشیت رو ری‌استارت کن."];
   } else if (G && svc < 3) {
+    caseKey = "filtered";
     icon = "🟡"; title = "اینترنت وصله، ولی بعضی سرویس‌ها باز نمی‌شن";
     text = "گوگل و اینترنت جهانی کار می‌کنن اما چند سرویس اصلی در دسترس نیستن؛ یعنی اون‌ها فیلترن یا روی اپراتورت اختلال دارن.";
     sols = ["برای اون سرویس‌ها از ابزار عبور از فیلترینگ استفاده کن.", "اگه دیروز بدون ابزار باز می‌شدن، احتمالاً اختلال موقت اپراتوره؛ بعداً دوباره تست بگیر."];
   } else {
+    caseKey = "unstable";
     icon = "🟡"; title = "وضعیت اتصالت ناپایداره";
     text = "بعضی تست‌ها جواب دادن و بعضی نه؛ اتصالت قطع‌ووصل می‌شه.";
     sols = ["به مودم نزدیک‌تر شو یا آنتن‌دهی رو چک کن.", "چند دقیقه دیگه دوباره تست بگیر و نتیجه رو مقایسه کن."];
   }
-  if (!DNS && (D || G)) {
-    sols.push("DNS هم جواب نداد؛ DNS دستگاهت رو بذار روی شکن (۱۷۸.۲۲.۱۲۲.۱۰۰) یا الکترو (۷۸.۱۵۷.۴۲.۱۰۱) — خیلی از «وصل نمی‌شه»ها از همینه.");
+
+  if (stabDone && stabResult && stabResult.unstable && (caseKey === "healthy" || caseKey === "filtered")) {
+    caseKey = "unstable";
+    icon = "🟡"; title = "اتصالت ناپایداره";
+    text = "سرویس‌ها باز می‌شن، ولی تست ۳۰ ثانیه‌ای نشون داد اتصالت نوسان یا قطعی داره (جیتر " + fa(stabResult.jitter) + " میلی‌ثانیه، " + fa(stabResult.fails) + " قطعی از " + fa(stabResult.total) + " تست). برای بازی و تماس تصویری اذیت می‌کنه.";
+    sols = ["مودم رو خاموش و روشن کن و بهش نزدیک‌تر شو.", "اگه وای‌فای دو بانده‌ست، باند دیگه رو امتحان کن.", "راهنمای قدم‌به‌قدم پایین رو برو."];
   }
+
+  dnsBad = !DNS && (D || G);
+  if (dnsBad) {
+    sols.push(dnsWinner
+      ? "DNS هم جواب نداد؛ ولی تست مقایسه‌ای نشون داد DNS " + dnsWinner.name + " روی نتت سالمه. راهنمای پایین می‌گه چطور بذاریش."
+      : "DNS هم جواب نداد؛ DNS دستگاهت رو بذار روی شکن (۱۷۸.۲۲.۱۲۲.۱۰۰) یا الکترو (۷۸.۱۵۷.۴۲.۱۰۱) — خیلی از «وصل نمی‌شه»ها از همینه.");
+  }
+  currentCase = caseKey;
   $("vIcon").textContent = icon;
   $("vTitle").textContent = title;
   $("vText").textContent = text;
   $("solList").innerHTML = sols.map(s => `<li>${s}</li>`).join("");
   $("solCard").classList.remove("hidden");
+  renderGuide();
+
+  let extra = "";
+  if (dnsDone) extra += dnsWinner ? "\n🌐 بهترین DNS برای نت تو: " + dnsWinner.name + " (" + fa(dnsRows[dnsWinner.id].ms) + " ms)" : "\n🌐 هیچ DNS رمزنگاری‌شده‌ای جواب نداد";
+  if (stabDone && stabResult) extra += "\n📈 پایداری ۳۰ ثانیه: میانگین " + (stabResult.avg != null ? fa(stabResult.avg) + " ms" : "—") + "، جیتر " + (stabResult.jitter != null ? fa(stabResult.jitter) + " ms" : "—") + "، قطعی " + fa(stabResult.fails) + " بار";
+  if (leakWebrtc) extra += leakWebrtc.state === "leak" ? "\n🕵️ نشت WebRTC: دیده شد ⚠️" : leakWebrtc.state === "ok" ? "\n🕵️ نشت WebRTC: دیده نشد ✅" : "";
   window._shareText = "🩺 نتیجه‌ی تست دکتر نت:\n" + title + "\n" + text + "\n" +
-    TESTS.map(t => (results[t.id].ok ? "✅ " : "❌ ") + t.name).join("\n") +
+    TESTS.map(t => (results[t.id].ok ? "✅ " : "❌ ") + t.name).join("\n") + extra +
     "\n\nتست تو: https://ashollii.github.io/NetDoctor/";
 }
 
 async function runAll() {
+  const myRun = ++runId;
   for (const k in results) delete results[k];
+  currentCase = null; dnsBad = false;
+  dnsWinner = null; dnsDone = false; stabResult = null; stabDone = false;
+  leakWebrtc = null; leakDns = null;
   $("vIcon").textContent = "🩺"; $("vTitle").textContent = "در حال معاینه…";
   $("vText").textContent = "چند ثانیه صبر کن؛ دارم دونه‌دونه تست می‌کنم.";
   $("solCard").classList.add("hidden");
+  $("guideCard").classList.add("hidden");
+  $("dnsNote").textContent = "دارم DNSهای معروف رو روی نت خودت تست می‌کنم تا بهترینش رو پیدا کنم…";
   renderTests("run");
   ipInfo(); ipv6Test(); pingTest(); speedTest();
+  dnsCompare(myRun); stabilityTest(myRun); leakTest(myRun);
   await Promise.all(TESTS.map(async t => { results[t.id] = await t.run(); renderTests("run"); }));
+  if (myRun !== runId) return;
   renderTests("done");
   verdict();
 }
